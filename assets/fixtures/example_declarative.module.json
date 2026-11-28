@@ -1,0 +1,15 @@
+{
+  "id": "example-home-lab",
+  "version": "0.1.0",
+  "display_name": "Example Home Lab Inspector",
+  "permissions": ["network.read_local", "events.emit"],
+  "hardware": ["wifi"],
+  "actions": [
+    {"id": "inspect-topology", "title": "Inspect persisted topology", "kind": "inspect"},
+    {"id": "report-summary", "title": "Create local summary report", "kind": "report"}
+  ],
+  "events": {
+    "emits": ["modules.example.observation"],
+    "subscribes": ["radar.device.new"]
+  }
+}

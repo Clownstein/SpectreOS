@@ -1,0 +1,46 @@
+# Defensive offline validation playbook. It executes no arbitrary commands.
+id=verify-home-lab
+name=Verify Home Lab
+description=Checks that the offline investigation workflow has persisted topology, inventory, intelligence, evidence, and timeline data.
+
+step
+id=timeline-events
+title=Timeline contains investigation events
+check=events_present
+hint=Start the app and run at least one module action.
+end
+
+step
+id=radar-topology
+title=RADAR topology is persisted
+check=devices_present
+hint=Open RADAR and run the primary fixture action.
+end
+
+step
+id=radar-baseline
+title=RADAR baseline exists
+check=baseline_present
+hint=Run the RADAR fixture action once to create a baseline.
+end
+
+step
+id=usb-inventory
+title=USB inventory is persisted
+check=usb_devices_present
+hint=Open TRUST and run the primary fixture action.
+end
+
+step
+id=advisory-cache
+title=Advisory cache is populated
+check=advisories_present
+hint=Open INTEL and run the primary fixture action.
+end
+
+step
+id=evidence-items
+title=Evidence item exists
+check=evidence_items_present
+hint=Open LENS and run the primary fixture action.
+end

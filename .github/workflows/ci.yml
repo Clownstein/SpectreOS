@@ -1,0 +1,153 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CMAKE_VERSION: '3.31.8'
+
+jobs:
+  linux-x86-64:
+    name: Linux x86_64 build, tests, and artifact
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates file git ninja-build pkg-config wget xz-utils \
+            libfmt-dev libpng-dev libjpeg-dev libfreetype6-dev libsdl2-dev \
+            zlib1g-dev libsqlite3-dev
+
+      - name: Install CMake
+        run: |
+          archive="cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz"
+          base_url="https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}"
+          wget -q "$base_url/cmake-${CMAKE_VERSION}-SHA-256.txt" -O /tmp/cmake-sha256.txt
+          grep " $archive\$" /tmp/cmake-sha256.txt > /tmp/cmake-archive.sha256
+          wget -q "$base_url/$archive" -O "/tmp/$archive"
+          (cd /tmp && sha256sum -c cmake-archive.sha256)
+          sudo tar -xzf "/tmp/$archive" -C /opt
+          echo "/opt/cmake-${CMAKE_VERSION}-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Configure Linux desktop build
+        run: cmake --preset linux-x86-64
+
+      - name: Build Debug
+        run: cmake --build --preset linux-x86-64-dbg --parallel 2
+
+      - name: Run Debug tests
+        run: ctest --test-dir build/linux-x86-64 -C Debug --output-on-failure
+
+      - name: Build Release
+        run: cmake --build --preset linux-x86-64-rel --parallel 2
+
+      - name: Run Release tests
+        run: ctest --test-dir build/linux-x86-64 -C Release --output-on-failure
+
+      - name: Package Linux x86_64 artifact
+        run: bash scripts/package-linux-desktop.sh
+
+      - name: Upload Linux x86_64 artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spectre-os-linux-x86_64
+          path: |
+            dist/linux/spectre-os-linux-x86_64.tar.gz
+            dist/linux/spectre-os-linux-x86_64.tar.gz.sha256
+          retention-days: 30
+          if-no-files-found: error
+
+  cp0-arm64-package:
+    name: CardputerZero ARM64 Debian package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates file git ninja-build wget xz-utils
+
+      - name: Install CMake
+        run: |
+          archive="cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz"
+          base_url="https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}"
+          wget -q "$base_url/cmake-${CMAKE_VERSION}-SHA-256.txt" -O /tmp/cmake-sha256.txt
+          grep " $archive\$" /tmp/cmake-sha256.txt > /tmp/cmake-archive.sha256
+          wget -q "$base_url/$archive" -O "/tmp/$archive"
+          (cd /tmp && sha256sum -c cmake-archive.sha256)
+          sudo tar -xzf "/tmp/$archive" -C /opt
+          echo "/opt/cmake-${CMAKE_VERSION}-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Set up conda
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+
+      - name: Build ARM64 Debian package
+        env:
+          CP0_BUILD_PARALLEL: '2'
+          SPECTRE_VALIDATE_STORE_MANIFEST: '0'
+        run: bash scripts/build-cp0-cross-conda.sh
+
+      - name: Upload ARM64 Debian package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spectre-os-arm64-deb
+          path: |
+            dist/spectre-os_0.1.0_rev1_arm64.deb
+            dist/spectre-os_0.1.0_rev1_arm64.deb.sha256
+          retention-days: 30
+          if-no-files-found: error
+
+  release:
+    name: Publish tag release artifacts
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux-x86-64, cp0-arm64-package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: spectre-os-*
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF#refs/tags/}"
+          mapfile -t files < <(find release-artifacts -type f \
+            \( -name '*.tar.gz' -o -name '*.tar.gz.sha256' -o -name '*.deb' -o -name '*.deb.sha256' \) \
+            -print | sort)
+          test "${#files[@]}" -ge 4
+          printf 'release asset: %s\n' "${files[@]}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" "${files[@]}" \
+              --title "SPECTRE OS $tag" \
+              --notes "Automated Linux x86_64 desktop and CardputerZero ARM64 Debian package build. The ARM64 package still requires physical-device validation before production use."
+          fi

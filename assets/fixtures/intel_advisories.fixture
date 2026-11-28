@@ -1,0 +1,43 @@
+# Synthetic offline advisory cache used to test INTEL correlation logic.
+# These are not real vulnerability records and must not be treated as live intelligence.
+name=Synthetic home-lab advisory cache
+retrieved_at=2026-01-01T00:00:00Z
+
+advisory
+id=SPECTRE-EXAMPLE-001
+title=Example M5Stack firmware hardening update
+severity=medium
+product=M5Stack
+version_hint=example firmware before hardening update
+published_at=2026-01-01T00:00:00Z
+retrieved_at=2026-01-01T00:00:00Z
+source=synthetic-fixture
+summary=Synthetic advisory used to demonstrate product correlation with observed Cardputer hardware.
+reference=fixture://intel/SPECTRE-EXAMPLE-001
+end
+
+advisory
+id=SPECTRE-EXAMPLE-002
+title=Example Router management interface exposure scenario
+severity=high
+product=Example Router
+version_hint=example router firmware
+published_at=2026-01-01T00:00:00Z
+retrieved_at=2026-01-01T00:00:00Z
+source=synthetic-fixture
+summary=Synthetic advisory used to demonstrate correlation with a gateway asset in the RADAR fixture.
+reference=fixture://intel/SPECTRE-EXAMPLE-002
+end
+
+advisory
+id=SPECTRE-EXAMPLE-003
+title=Example USB input-device firmware review note
+severity=low
+product=Logitech
+version_hint=example USB input peripheral
+published_at=2026-01-01T00:00:00Z
+retrieved_at=2026-01-01T00:00:00Z
+source=synthetic-fixture
+summary=Synthetic advisory used to demonstrate correlation with USB inventory records.
+reference=fixture://intel/SPECTRE-EXAMPLE-003
+end

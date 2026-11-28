@@ -1,0 +1,128 @@
+name: Security Scanning
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TRIVY_VERSION: '0.76.2'
+  ACTIONLINT_VERSION: '1.7.12'
+
+jobs:
+  workflow-lint:
+    name: GitHub Actions lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install actionlint
+        run: |
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          base_url="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
+          wget -q "$base_url/actionlint_${ACTIONLINT_VERSION}_checksums.txt" -O /tmp/actionlint-checksums.txt
+          wget -q "$base_url/$archive" -O "/tmp/$archive"
+          grep " $archive\$" /tmp/actionlint-checksums.txt > /tmp/actionlint-archive.sha256
+          (cd /tmp && sha256sum -c actionlint-archive.sha256)
+          tar -xzf "/tmp/$archive" -C /tmp actionlint
+
+      - name: Lint workflows
+        run: /tmp/actionlint .github/workflows/*.yml
+
+  cppcheck:
+    name: C++ static analysis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install cppcheck and headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cppcheck libfmt-dev libpng-dev libjpeg-dev libfreetype6-dev \
+            libsdl2-dev zlib1g-dev libsqlite3-dev
+
+      - name: Run cppcheck
+        run: |
+          cppcheck \
+            --std=c++17 \
+            --language=c++ \
+            --enable=warning,portability \
+            --error-exitcode=1 \
+            --inline-suppr \
+            --quiet \
+            --suppressions-list=.cppcheck-suppressions \
+            -Isrc -Isrc/core -Isrc/app -Isrc/platform -I/usr/include/SDL2 \
+            src tests
+
+  trivy-repository:
+    name: Repository secrets and misconfigurations
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Trivy
+        run: |
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          base_url="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          wget -q "$base_url/trivy_${TRIVY_VERSION}_checksums.txt" -O /tmp/trivy-checksums.txt
+          wget -q "$base_url/$archive" -O "/tmp/$archive"
+          grep " $archive\$" /tmp/trivy-checksums.txt > /tmp/trivy-archive.sha256
+          (cd /tmp && sha256sum -c trivy-archive.sha256)
+          tar -xzf "/tmp/$archive" -C /tmp trivy
+
+      - name: Scan repository
+        run: |
+          /tmp/trivy fs \
+            --scanners vuln,secret,misconfig \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 1 \
+            --skip-dirs .git,.cache,.tools,build,cmake-build-debug,ReferenceFilesForProject,CodeInspectorResults \
+            .
+
+  trivy-cross-image:
+    name: Cross-build image vulnerabilities
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build cross-build image
+        run: docker build -f docker/cp0-cross.Dockerfile -t spectre-cp0-cross:security-scan .
+
+      - name: Install Trivy
+        run: |
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          base_url="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          wget -q "$base_url/trivy_${TRIVY_VERSION}_checksums.txt" -O /tmp/trivy-checksums.txt
+          wget -q "$base_url/$archive" -O "/tmp/$archive"
+          grep " $archive\$" /tmp/trivy-checksums.txt > /tmp/trivy-archive.sha256
+          (cd /tmp && sha256sum -c trivy-archive.sha256)
+          tar -xzf "/tmp/$archive" -C /tmp trivy
+
+      - name: Scan cross-build image
+        run: |
+          /tmp/trivy image \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 1 \
+            spectre-cp0-cross:security-scan

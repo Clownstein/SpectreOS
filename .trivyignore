@@ -1,0 +1,3 @@
+# The cross-build image is an ephemeral build container, not a runtime service image.
+# It must be able to write build outputs into the source tree mounted by scripts/build-cp0-cross-docker.sh.
+AVD-DS-0002

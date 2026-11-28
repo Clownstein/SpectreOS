@@ -1,0 +1,36 @@
+{
+  "app_name": "SPECTRE OS",
+  "package_name": "spectre_os",
+  "version": "0.1.0",
+  "description": "Defensive-security operations console for CardputerZero",
+  "store": {
+    "summary": "Defensive network, device, and forensic visibility for authorized CardputerZero operations.",
+    "description": "SPECTRE OS is a defensive-security operations console for CardputerZero. It provides a modular shell for network visibility, packet inspection, trust inventory, forensic capture, deception monitoring, and guided incident-response playbooks. Desktop simulation and offline fixtures are supported during development; hardware-backed capabilities are explicitly capability-gated and require authorization.",
+    "categories": [
+      "Security",
+      "System Tools"
+    ],
+    "screenshots": [
+      "screenshot/spectre-home-dark.png",
+      "screenshot/spectre-home-light.png"
+    ],
+    "icon": "assets/images/spectre.png",
+    "license": "MIT",
+    "author": {
+      "github": "Clownstein",
+      "display_name": "Albert Clownstein"
+    },
+    "share_code": "TODO",
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": true,
+      "additional_hardware": false,
+      "background_service": true,
+      "external_display": false
+    },
+    "source_repo": "https://github.com/Clownstein/SpectreOS"
+  },
+  "bin_name": "spectre_os"
+}

@@ -1,0 +1,2 @@
+# cppcheck cannot follow the Worker thread boundary; the synthetic exception is captured inside Worker.
+throwInEntryPoint:tests/core_tests.cpp

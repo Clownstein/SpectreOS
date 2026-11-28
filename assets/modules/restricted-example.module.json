@@ -1,0 +1,22 @@
+{
+  "id": "restricted-example",
+  "version": "0.1.0",
+  "display_name": "Restricted Python Example",
+  "permissions": ["network.read_local", "events.emit", "process.execute_restricted"],
+  "hardware": [],
+  "actions": [
+    {
+      "id": "run",
+      "title": "Run restricted local probe",
+      "kind": "command",
+      "runtime": "python",
+      "entry": "restricted-example/probe.py",
+      "args": ["--local"],
+      "timeout_ms": 1000
+    }
+  ],
+  "events": {
+    "emits": ["modules.restricted.observation"],
+    "subscribes": []
+  }
+}

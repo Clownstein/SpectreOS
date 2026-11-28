@@ -1,0 +1,3 @@
+SPECTRE OS development trust-anchor fixture.
+This file is intentionally static so the desktop TRUST workflow can demonstrate
+file-hash registration and unchanged verification. It is not a device trust root.

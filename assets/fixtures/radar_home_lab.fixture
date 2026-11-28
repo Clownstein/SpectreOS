@@ -1,0 +1,27 @@
+# Offline RADAR development fixture. Values are synthetic RFC5737/RFC7042 examples.
+name=Home lab snapshot
+captured_at=2026-01-01T00:00:00Z
+host
+ip=192.0.2.10
+mac=02:00:00:00:00:10
+hostname=gateway
+vendor=Example Router
+first_seen=2026-01-01T00:00:00Z
+last_seen=2026-01-01T00:00:00Z
+end
+host
+ip=192.0.2.20
+mac=02:00:00:00:00:20
+hostname=cardputer-zero
+vendor=M5Stack
+first_seen=2026-01-01T00:00:00Z
+last_seen=2026-01-01T00:00:00Z
+end
+host
+ip=192.0.2.30
+mac=02:00:00:00:00:30
+hostname=workstation
+vendor=Example Workstation
+first_seen=2026-01-01T00:00:00Z
+last_seen=2026-01-01T00:00:00Z
+end
